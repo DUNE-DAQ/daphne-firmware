@@ -82,18 +82,19 @@ begin
       report "Timing mode did not pass a matching timing/ad-hoc trigger"
       severity failure;
 
-    for i in 0 to 1 loop
-      wait until rising_edge(clock_s);
-      wait for 1 ns;
-      assert spy_trigger_s = '1'
-        report "Timing trigger was not stretched for three acquisition clocks"
-        severity failure;
-    end loop;
     wait until rising_edge(clock_s);
     wait for 1 ns;
     assert spy_trigger_s = '0'
-      report "Timing trigger did not self-clear"
+      report "Timing trigger event lasted longer than one acquisition clock"
       severity failure;
+
+    for i in 0 to 1 loop
+      wait until rising_edge(clock_s);
+      wait for 1 ns;
+      assert spy_trigger_s = '0'
+        report "Timing trigger event was repeated by the stretched source"
+        severity failure;
+    end loop;
 
     ti_trigger_s <= not adhoc_s;
     ti_trigger_stbr_s <= '1';
@@ -133,10 +134,165 @@ begin
       report "Trigger inhibit did not block simultaneous trigger sources"
       severity failure;
 
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Trigger inhibit did not consume simultaneous trigger events"
+      severity failure;
+
     trigger_inhibit_s <= '0';
     wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Clearing trigger inhibit replayed a rejected all-mode event"
+      severity failure;
+
+    -- Exercise inhibit semantics independently for every selectable source.
+    trigger_inhibit_s <= '1';
+    software_trigger_s <= '0';
+    external_trigger_s <= '0';
+    ti_trigger_stbr_s <= '0';
+    for i in 0 to 3 loop
+      wait until rising_edge(clock_s);
+    end loop;
+    wait for 1 ns;
+
+    trigger_source_s <= "00";
+    software_trigger_s <= '1';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Trigger inhibit did not reject a software event"
+      severity failure;
+    trigger_inhibit_s <= '0';
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Clearing trigger inhibit replayed a software event"
+      severity failure;
+
+    software_trigger_s <= '0';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    software_trigger_s <= '1';
+    wait for 1 ns;
     assert spy_trigger_s = '1'
-      report "Clearing trigger inhibit did not restore the selected sources"
+      report "Software mode did not accept a fresh event after re-arm"
+      severity failure;
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Software event lasted longer than one acquisition clock"
+      severity failure;
+
+    trigger_inhibit_s <= '1';
+    software_trigger_s <= '0';
+    wait until rising_edge(clock_s);
+    trigger_source_s <= "01";
+    external_trigger_s <= '1';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Trigger inhibit did not reject an external event"
+      severity failure;
+    trigger_inhibit_s <= '0';
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Clearing trigger inhibit replayed an external event"
+      severity failure;
+
+    external_trigger_s <= '0';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    external_trigger_s <= '1';
+    wait for 1 ns;
+    assert spy_trigger_s = '1'
+      report "External mode did not accept a fresh event after re-arm"
+      severity failure;
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "External event lasted longer than one acquisition clock"
+      severity failure;
+
+    trigger_inhibit_s <= '1';
+    external_trigger_s <= '0';
+    wait until rising_edge(clock_s);
+    trigger_source_s <= "10";
+    ti_trigger_s <= adhoc_s;
+    ti_trigger_stbr_s <= '1';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    ti_trigger_stbr_s <= '0';
+    assert spy_trigger_s = '0'
+      report "Trigger inhibit did not reject a timing event"
+      severity failure;
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    trigger_inhibit_s <= '0';
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Clearing trigger inhibit replayed a timing event"
+      severity failure;
+
+    trigger_inhibit_s <= '1';
+    for i in 0 to 2 loop
+      wait until rising_edge(clock_s);
+    end loop;
+    wait for 1 ns;
+    trigger_inhibit_s <= '0';
+    ti_trigger_stbr_s <= '1';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    ti_trigger_stbr_s <= '0';
+    assert spy_trigger_s = '1'
+      report "Timing mode did not accept a fresh event after re-arm"
+      severity failure;
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Timing event lasted longer than one acquisition clock"
+      severity failure;
+
+    -- In all mode, detect each source before the OR. A software event must
+    -- remain visible while the external source is continuously asserted.
+    trigger_inhibit_s <= '1';
+    software_trigger_s <= '0';
+    external_trigger_s <= '0';
+    for i in 0 to 3 loop
+      wait until rising_edge(clock_s);
+    end loop;
+    wait for 1 ns;
+    trigger_source_s <= "11";
+    external_trigger_s <= '1';
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Trigger inhibit did not reject an all-mode event"
+      severity failure;
+    trigger_inhibit_s <= '0';
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Clearing trigger inhibit replayed an all-mode event"
+      severity failure;
+    software_trigger_s <= '1';
+    wait for 1 ns;
+    assert spy_trigger_s = '1'
+      report "All mode masked a software event behind an asserted external source"
+      severity failure;
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "All-mode software event lasted longer than one acquisition clock"
+      severity failure;
+
+    -- Selecting an already-high source must not synthesize an event.
+    software_trigger_s <= '0';
+    trigger_source_s <= "00";
+    wait until rising_edge(clock_s);
+    wait for 1 ns;
+    trigger_source_s <= "01";
+    wait for 1 ns;
+    assert spy_trigger_s = '0'
+      report "Changing trigger source synthesized an external event"
       severity failure;
 
     assert false
