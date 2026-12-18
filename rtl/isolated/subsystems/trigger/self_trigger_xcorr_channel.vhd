@@ -40,6 +40,7 @@ architecture rtl of self_trigger_xcorr_channel is
       dout2                  : out std_logic_vector(13 downto 0);
       trig_sample_dat        : out std_logic_vector(13 downto 0);
       trig_sample_ts         : out std_logic_vector(63 downto 0);
+      sipm_trigger           : out std_logic;
       trig                   : out std_logic
     );
   end component;
@@ -49,6 +50,7 @@ architecture rtl of self_trigger_xcorr_channel is
   signal descriptor_sample_s : std_logic_vector(13 downto 0);
   signal trigger_sample_s    : std_logic_vector(13 downto 0);
   signal trigger_ts_s        : std_logic_vector(63 downto 0);
+  signal sipm_trigger_s      : std_logic;
   signal trigger_pulse_s     : std_logic;
 begin
   trig_xc_inst : trig_xc
@@ -70,11 +72,13 @@ begin
       dout2                  => descriptor_sample_s,
       trig_sample_dat        => trigger_sample_s,
       trig_sample_ts         => trigger_ts_s,
+      sipm_trigger           => sipm_trigger_s,
       trig                   => trigger_pulse_s
     );
 
   result_o <= (
     enabled           => control_i.enable,
+    sipm_trigger      => sipm_trigger_s,
     trigger_pulse     => trigger_pulse_s,
     baseline          => baseline_s,
     monitor_sample    => monitor_sample_s,

@@ -14,6 +14,7 @@ entity k26c_board_spy_capture_plane is
     trigger_source_i    : in  std_logic_vector(1 downto 0);
     trigger_inhibit_i   : in  std_logic;
     afe_dout_i          : in  array_5x9x16_type;
+    sipm_trigger_i      : in  std_logic_vector(39 downto 0);
     timestamp_i         : in  std_logic_vector(63 downto 0);
     adhoc_i             : in  std_logic_vector(7 downto 0);
     ti_trigger_i        : in  std_logic_vector(7 downto 0);
@@ -43,8 +44,27 @@ entity k26c_board_spy_capture_plane is
 end entity k26c_board_spy_capture_plane;
 
 architecture rtl of k26c_board_spy_capture_plane is
+  type channel_list_t is array (natural range <>) of natural range 0 to 39;
+  constant SIPM_CHANNELS_C : channel_list_t := (0, 1, 2, 3, 8, 9, 10, 11, 18, 19, 20, 21);
+  signal spy_data_s    : array_5x9x16_type;
   signal spy_trigger_s : std_logic;
 begin
+  -- Coldbox diagnostic: replace only the unused spy lanes opposite each SiPM.
+  -- Both paths enter the same pretrigger delay. Keep the ADC bus untouched.
+  spy_data_proc : process (afe_dout_i, sipm_trigger_i)
+    variable data_v : array_5x9x16_type;
+    variable ch_v   : natural range 0 to 39;
+  begin
+    data_v := afe_dout_i;
+    for idx in SIPM_CHANNELS_C'range loop
+      ch_v := SIPM_CHANNELS_C(idx);
+      -- The server decodes bits 15:2 of each spy sample as a 14-bit ADC.
+      data_v(BOARD_TO_PL_AFE_C(ch_v / 8))((ch_v + 4) mod 8) :=
+        (15 downto 2 => sipm_trigger_i(ch_v), 1 downto 0 => '0');
+    end loop;
+    spy_data_s <= data_v;
+  end process spy_data_proc;
+
   spy_trigger_plane_inst : entity work.k26c_board_spy_trigger_plane
     port map (
       clock_i            => clock_i,
@@ -64,7 +84,7 @@ begin
       clock_i       => clock_i,
       reset_i       => reset_i,
       spy_trigger_i => spy_trigger_s,
-      afe_dout_i    => afe_dout_i,
+      afe_dout_i    => spy_data_s,
       timestamp_i   => timestamp_i,
       s_axi_aclk    => s_axi_aclk,
       s_axi_aresetn => s_axi_aresetn,

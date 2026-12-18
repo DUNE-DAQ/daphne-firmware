@@ -3,6 +3,14 @@ use ieee.std_logic_1164.all;
 
 package daphne_subsystem_pkg is
 
+  type board_to_pl_afe_map_t is array (0 to 4) of natural range 0 to 4;
+
+  -- The DAPHNE board labels its AFEs in the opposite order from the PL capture
+  -- buses after AFE0.  Keep every downstream self-trigger channel in canonical
+  -- board order so channel controls, counters, and packet identifiers all refer
+  -- to the same physical input.
+  constant BOARD_TO_PL_AFE_C : board_to_pl_afe_map_t := (0, 4, 3, 2, 1);
+
   type sample14_array_t is array (natural range <>) of std_logic_vector(13 downto 0);
   type std_logic_array_t is array (natural range <>) of std_logic;
   type slv28_array_t is array (natural range <>) of std_logic_vector(27 downto 0);
@@ -117,6 +125,7 @@ package daphne_subsystem_pkg is
 
   type trigger_xcorr_result_t is record
     enabled           : std_logic;
+    sipm_trigger      : std_logic; -- unmodified CFD output, in board channel order
     trigger_pulse     : std_logic;
     baseline          : std_logic_vector(13 downto 0);
     monitor_sample    : std_logic_vector(13 downto 0);
@@ -268,6 +277,7 @@ package daphne_subsystem_pkg is
 
   constant TRIGGER_XCORR_RESULT_NULL : trigger_xcorr_result_t := (
     enabled           => '0',
+    sipm_trigger      => '0',
     trigger_pulse     => '0',
     baseline          => (others => '0'),
     monitor_sample    => (others => '0'),

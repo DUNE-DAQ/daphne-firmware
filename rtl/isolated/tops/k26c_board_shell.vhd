@@ -300,6 +300,7 @@ end entity k26c_board_shell;
 
 architecture rtl of k26c_board_shell is
   signal din_full_array          : array_5x9x16_type;
+  signal sipm_trigger          : std_logic_vector(39 downto 0);
   signal software_spy_trigger    : std_logic;
   signal external_spy_trigger    : std_logic;
   signal spy_trigger_source      : std_logic_vector(1 downto 0);
@@ -378,6 +379,7 @@ begin
       trigger_source_i   => spy_trigger_source,
       trigger_inhibit_i  => spy_trigger_inhibit,
       afe_dout_i         => din_full_array,
+      sipm_trigger_i     => sipm_trigger,
       timestamp_i        => timestamp,
       adhoc_i            => adhoc,
       ti_trigger_i       => ti_trigger_reg,
@@ -573,6 +575,7 @@ begin
       din_core               => din_full_array,
       enable                 => core_chan_enable,
       forcetrig              => FORCE_TRIG,
+      sipm_trigger_o         => sipm_trigger,
       st_trigger_signal      => open,
       adhoc                  => adhoc,
       ti_trigger             => ti_trigger_reg,

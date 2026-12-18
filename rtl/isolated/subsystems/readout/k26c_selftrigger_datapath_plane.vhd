@@ -19,6 +19,7 @@ port(
     timestamp: in std_logic_vector(63 downto 0);
     enable: in std_logic_vector(39 downto 0);
     forcetrig: in std_logic;
+    sipm_trigger_o: out std_logic_vector(39 downto 0);
     st_trigger_signal: out std_logic_vector(39 downto 0);
     adhoc: in std_logic_vector(7 downto 0);
     ti_trigger: in std_logic_vector(7 downto 0);
@@ -109,6 +110,7 @@ begin
 
   gen_legacy_monitor_outputs : for idx in 0 to 39 generate
   begin
+    sipm_trigger_o(idx) <= trigger_result(idx).sipm_trigger;
     st_trigger_signal(idx) <= trigger_result(idx).trigger_pulse;
   end generate gen_legacy_monitor_outputs;
 

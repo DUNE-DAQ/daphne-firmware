@@ -151,6 +151,7 @@ port(
     dout2: out std_logic_vector(13 downto 0); -- Filtered AFE data: movmean data for the descriptor path
     trig_sample_dat: out std_logic_vector(13 downto 0); -- the sample that caused the trigger
     trig_sample_ts:  out std_logic_vector(63 downto 0); -- the timestamp of the sample that caused the trigger
+    sipm_trigger: out std_logic; -- CFD decision before timing OR and latency
     trig: out std_logic -- trigger pulse (after latency delay)
 );
 end component;

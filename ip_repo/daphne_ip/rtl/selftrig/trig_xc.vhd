@@ -27,6 +27,7 @@ port(
     dout2: out std_logic_vector(13 downto 0); -- Filtered AFE data: movmean data for the descriptor path
     trig_sample_dat: out std_logic_vector(13 downto 0); -- the sample that caused the trigger
     trig_sample_ts:  out std_logic_vector(63 downto 0); -- the timestamp of the sample that caused the trigger
+    sipm_trigger: out std_logic; -- CFD decision before timing OR and latency
     trig: out std_logic -- trigger pulse (after latency delay)
 );
 end trig_xc;
@@ -83,6 +84,8 @@ begin
         y1 => dout_filter1,
         y2 => dout_filter2
     );
+
+    sipm_trigger <= triggered_i_module;
 
     -- trigger goes between the adhoc conditions or the EIA self trigger condition
     triggered_i <= '1' when ( ( ti_trigger=adhoc and ti_trigger_stbr='1' ) or ( triggered_i_module='1' ) ) else '0';
